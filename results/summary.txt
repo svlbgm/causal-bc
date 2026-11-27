@@ -1,0 +1,74 @@
+Patients in the snapshot: 2509; eligible (treatment + survival data): 1979
+Chemotherapy: 412 treated, 1567 untreated
+
+Crude comparison (Table 18):
+                       no chemo  chemo
+mean age                   63.9   50.5
+node-positive %            37.8   86.4
+ER-negative %              14.0   61.7
+grade 3 %                  42.4   79.4
+died within 5 years %      18.2   37.8
+
+--- Sub-system 1: prediction ---
+Train 1583, test 396
+XGBoost chosen by CV: learning rate 0.05, depth 2, 85 trees
+
+Prediction on the test set (Table 19):
+                       model  brier_60  c_index  c_low  c_high
+                      Cox PH     0.161    0.685  0.649   0.718
+                     XGBoost     0.163    0.679  0.643   0.711
+  XGBoost without treatments     0.164    0.673  0.636   0.707
+Kaplan-Meier (no covariates)     0.181      NaN    NaN     NaN
+
+Calibration of XGBoost at 60 months:
+ group  n  predicted  observed
+     1 80      0.531     0.542
+     2 79      0.727     0.744
+     3 79      0.814     0.699
+     4 79      0.860     0.910
+     5 79      0.901     0.909
+
+SHAP top 5: age, nodes, size, grade, chemo
+Mean SHAP of chemotherapy in treated test patients: +0.110 (+ = higher predicted risk)
+SHAP top 5 without treatments: age, nodes, size, grade, her2_pos
+
+--- Sub-system 2: causal effect in ER-negative patients ---
+ER-negative: 473; complete cases: 428 (237 treated)
+Treatment by nodal status:
+treatment      chemo  no chemo
+nodes                         
+node-negative     33       155
+node-positive    204        36
+
+Balance of the weighting schemes (Table 20; vr_ = variance ratio, goal close to 1):
+ scheme  patients  max_abs_smd  ess_treated  ess_untreated  vr_age  vr_size  vr_nodes
+   none       428        0.977      237.000        191.000   0.692    3.100     1.533
+   iptw       428        2.125       54.562          3.182   2.231    1.511     0.293
+   trim       238        0.247      101.075         75.949   0.939    1.172     1.509
+overlap       428        0.007      119.566         88.097   1.014    1.035     0.943
+
+Who the main estimate is about:
+                       all ER-negative  overlap population
+age (mean)                        54.7                53.3
+tumour size mm (mean)             28.5                25.1
+positive nodes (mean)              2.8                 2.2
+node-positive %                   56.1                50.1
+grade 3 %                         86.4                88.0
+HER2-positive %                   28.7                26.8
+Naive Kaplan-Meier: 0.554 vs 0.689, difference -0.135 (95% CI -0.220 to -0.051)
+IPTW (pre-specified, fails balance): 0.445 vs 0.127, difference +0.318 (95% CI -0.223 to +0.543)
+IPTW after trimming (fails balance): 0.541 vs 0.656, difference -0.115 (95% CI -0.263 to +0.120)
+Overlap weights (MAIN): 0.537 vs 0.545, difference -0.007 (95% CI -0.145 to +0.122)
+Cox standardisation: 0.642 vs 0.655, difference -0.013 (95% CI -0.103 to +0.072)
+ER defined by IHC: 0.583 vs 0.648, difference -0.065 (95% CI -0.337 to +0.117)
+Adding surgery type: 0.542 vs 0.555, difference -0.013 (95% CI -0.158 to +0.114)
+
+Placebo (shuffled chemotherapy, 200 runs): mean -0.003 (95% range -0.098 to +0.089)
+
+Comparison (naive vs SHAP vs causal):
+                                  question                                answer                                                 reading
+  Naive: do treated patients survive less?             -0.135 in 5-year survival                                           looks harmful
+SHAP: does the model link chemo with risk? +0.110 log-hazard in treated patients                                           looks harmful
+   Causal: what changes if chemo is given?             -0.007 (-0.145 to +0.122) no clear effect; apparent harm explained by confounding
+
+Total run time: 19.9 minutes

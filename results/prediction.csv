@@ -1,0 +1,5 @@
+model,brier_60,c_index,c_low,c_high
+Cox PH,0.161,0.685,0.649,0.718
+XGBoost,0.163,0.679,0.643,0.711
+XGBoost without treatments,0.164,0.673,0.636,0.707
+Kaplan-Meier (no covariates),0.181,,,

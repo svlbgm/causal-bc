@@ -1,0 +1,4 @@
+question,answer,reading
+Naive: do treated patients survive less?,-0.135 in 5-year survival,looks harmful
+SHAP: does the model link chemo with risk?,+0.110 log-hazard in treated patients,looks harmful
+Causal: what changes if chemo is given?,-0.007 (-0.145 to +0.122),no clear effect; apparent harm explained by confounding

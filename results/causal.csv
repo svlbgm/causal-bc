@@ -1,0 +1,8 @@
+analysis,n,S1_60,S0_60,difference,ci_low,ci_high,e_value
+Naive Kaplan-Meier,428,0.554,0.689,-0.135,-0.22,-0.051,2.22
+"IPTW (pre-specified, fails balance)",428,0.445,0.127,0.318,-0.223,0.543,2.523
+IPTW after trimming (fails balance),428,0.541,0.656,-0.115,-0.263,0.12,2.004
+Overlap weights (MAIN),428,0.537,0.545,-0.007,-0.145,0.122,1.142
+Cox standardisation,428,0.642,0.655,-0.013,-0.103,0.072,1.237
+ER defined by IHC,411,0.583,0.648,-0.065,-0.337,0.117,1.65
+Adding surgery type,423,0.542,0.555,-0.013,-0.158,0.114,1.203

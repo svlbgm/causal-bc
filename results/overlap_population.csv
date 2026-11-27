@@ -1,0 +1,7 @@
+,all ER-negative,overlap population
+age (mean),54.7,53.3
+tumour size mm (mean),28.5,25.1
+positive nodes (mean),2.8,2.2
+node-positive %,56.1,50.1
+grade 3 %,86.4,88.0
+HER2-positive %,28.7,26.8
