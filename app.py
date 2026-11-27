@@ -122,6 +122,8 @@ elif page == "2 · Prediction":
         st.metric("Predicted five-year survival", f"{s60[0]:.1%}")
         shap.plots.waterfall(explainer(X)[0], max_display=8, show=False)
         st.pyplot(plt.gcf(), clear_figure=True)
+        st.caption("How to read the plot: values are on the log-hazard scale. E[f(X)] is the average patient, f(x) is this "
+                   "patient. Red bars push the predicted risk up, blue bars push it down; +0.69 would mean twice the hazard.")
         st.write(f"If the **chemotherapy** box is switched {'off' if chemo else 'on'}, the prediction becomes "
                  f"**{s60_other[0]:.1%}**.")
         st.warning("The model gives *lower* predicted survival with chemotherapy. This is **not** the effect of "
@@ -144,6 +146,10 @@ else:
     c1.metric("Max |SMD| (goal < 0.1)", f"{info['max_abs_smd']:.3f}")
     c2.metric("Effective size, chemo group", f"{info['ess_treated']:.0f} of {int(df.chemo.sum())}")
     c3.metric("Effective size, no-chemo group", f"{info['ess_untreated']:.0f} of {int((df.chemo == 0).sum())}")
+    v1, v2, v3 = st.columns(3)
+    v1.metric("Variance ratio, age (goal ≈ 1)", f"{info['vr_age']:.2f}")
+    v2.metric("Variance ratio, tumour size", f"{info['vr_size']:.2f}")
+    v3.metric("Variance ratio, nodes", f"{info['vr_nodes']:.2f}")
     (st.success if ok else st.error)(
         "Balanced: the groups are comparable, the comparison is fair." if ok else
         "Not balanced: the groups still differ, so the difference below cannot be trusted.")
@@ -189,6 +195,15 @@ else:
         st.info("After a fair comparison the apparent harm disappears. The difference is close to zero and the "
                 "confidence interval is wide, so the data cannot show whether chemotherapy helps. "
                 "Note: overlap weights describe patients who could realistically have received either treatment.")
+
+    if scheme == "overlap":
+        with st.expander("Is SMD ≈ 0 not automatic with overlap weights? Who is this estimate about?"):
+            st.write("Yes: with a logistic propensity model, overlap weights balance the **means** exactly by construction. "
+                     "That is why the variance ratios above are shown as an extra check; they are close to 1, so the spread "
+                     "of age, size and nodes is also similar. The estimate describes the **overlap population**, the patients "
+                     "for whom both decisions were realistic. They look very similar to all ER-negative patients:")
+            pop = pd.DataFrame(causal.overlap_population(df), index=["All ER-negative", "Overlap population"]).T
+            st.table(pop.map(lambda v: f"{v:.1f}"))
 
     with st.expander("Why does IPTW fail here?"):
         st.write("In ER-negative patients, nodal status almost decided the treatment:")

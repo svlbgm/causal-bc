@@ -120,7 +120,10 @@ say("Treatment by nodal status:\n" + node_table.to_string())
 checks = [causal.balance(df, s)[0] for s in ["none", "iptw", "trim", "overlap"]]
 bal = pd.DataFrame(checks)
 bal.round(3).to_csv(f"{OUT}/balance.csv", index=False)
-say("\nBalance of the weighting schemes (Table 20):\n" + bal.round(3).to_string(index=False))
+say("\nBalance of the weighting schemes (Table 20; vr_ = variance ratio, goal close to 1):\n" + bal.round(3).to_string(index=False))
+pop = pd.DataFrame(causal.overlap_population(df), index=["all ER-negative", "overlap population"]).T
+pop.round(1).to_csv(f"{OUT}/overlap_population.csv")
+say("\nWho the main estimate is about:\n" + pop.round(1).to_string())
 
 ps = causal.propensity(df)
 plt.figure(figsize=(6, 4))

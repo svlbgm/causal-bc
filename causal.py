@@ -56,14 +56,36 @@ def ess(w):
     return w.sum() ** 2 / (w ** 2).sum()
 
 
+def variance_ratio(x, a, w):
+    """Weighted variance treated / untreated. Close to 1 = similar spread (0.5-2 is the usual rule of thumb).
+    Needed because overlap weights balance the *means* exactly by construction, so SMD alone proves little."""
+    def wvar(v, ww):
+        m = np.average(v, weights=ww)
+        return np.average((v - m) ** 2, weights=ww)
+    return wvar(x[a == 1], w[a == 1]) / wvar(x[a == 0], w[a == 0])
+
+
 def balance(df, scheme, cols=CONFOUNDERS):
     ps = propensity(df, cols)
     a = df.chemo.values
     w, keep = weights(a, ps, scheme) if scheme != "none" else (np.ones(len(a)), np.ones(len(a), bool))
     d, w, a = df[keep], w[keep], a[keep]
     table = {c: smd(d[c].values, a, w) for c in used(d, cols)}
-    return {"scheme": scheme, "patients": int(keep.sum()), "max_abs_smd": max(abs(v) for v in table.values()),
-            "ess_treated": ess(w[a == 1]), "ess_untreated": ess(w[a == 0])}, table
+    vr = {c: variance_ratio(d[c].values, a, w) for c in CONTINUOUS}
+    info = {"scheme": scheme, "patients": int(keep.sum()), "max_abs_smd": max(abs(v) for v in table.values()),
+            "ess_treated": ess(w[a == 1]), "ess_untreated": ess(w[a == 0])}
+    info.update({f"vr_{c}": v for c, v in vr.items()})
+    return info, table
+
+
+def overlap_population(df, cols=CONFOUNDERS):
+    """Who the overlap-weighted estimate is about: covariate averages weighted by ps*(1-ps),
+    next to the averages of all ER-negative patients."""
+    ps = propensity(df, cols)
+    h = ps * (1 - ps)
+    rows = {"age (mean)": df.age, "tumour size mm (mean)": df["size"], "positive nodes (mean)": df.nodes,
+            "node-positive %": 100 * (df.nodes > 0), "grade 3 %": 100 * (df.grade == 3), "HER2-positive %": 100 * df.her2_pos}
+    return {name: (v.mean(), np.average(v, weights=h)) for name, v in rows.items()}
 
 
 # ---------------------------------------------------------------- effect estimates
