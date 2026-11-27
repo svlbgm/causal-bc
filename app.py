@@ -12,9 +12,15 @@ import shap
 import streamlit as st
 from lifelines import KaplanMeierFitter
 
+import importlib
+
 import causal
 import data
 import predict
+
+# Streamlit keeps imported files in memory between runs; reload them so changes on GitHub are always used
+for module in (data, predict, causal):
+    importlib.reload(module)
 
 warnings.filterwarnings("ignore")
 st.set_page_config(page_title="Prediction vs causation", layout="wide")
