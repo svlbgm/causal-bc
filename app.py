@@ -34,20 +34,20 @@ plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes
 st.markdown("""
 <style>
 #MainMenu, footer {visibility: hidden;}
-.block-container {padding-top: 2rem; max-width: 1250px;}
-h1 {font-size: 1.9rem !important; font-weight: 650 !important; color: #16213A;}
-h3 {font-size: 1.1rem !important; font-weight: 600 !important; color: #16213A; letter-spacing: .01em;}
-[data-testid="stMetric"] {background: #F3F5F8; border: 1px solid #E1E5EB; border-left: 4px solid #1F4E79;
-                          border-radius: 6px; padding: 12px 16px;}
-[data-testid="stMetricLabel"] p {font-size: .82rem; color: #4A5568; text-transform: uppercase; letter-spacing: .04em;}
-[data-testid="stMetricValue"] {font-size: 1.7rem; color: #16213A; font-variant-numeric: tabular-nums;}
+.block-container {padding-top: 4rem; max-width: 1250px;}
+h1 {font-size: 1.9rem !important; font-weight: 650 !important;}
+h3 {font-size: 1.1rem !important; font-weight: 600 !important; letter-spacing: .01em;}
+[data-testid="stMetric"] {background: rgba(120, 135, 160, 0.08); border: 1px solid rgba(120, 135, 160, 0.25);
+                          border-left: 4px solid #3B7DC4; border-radius: 6px; padding: 12px 16px;}
+[data-testid="stMetricLabel"] p {font-size: .82rem; opacity: .75; text-transform: uppercase; letter-spacing: .04em;}
+[data-testid="stMetricValue"] {font-size: 1.7rem; font-variant-numeric: tabular-nums;}
 [data-testid="stSidebar"] {background: #16213A;}
 [data-testid="stSidebar"] * {color: #DCE3EE !important;}
 [data-testid="stSidebar"] [data-testid="stAlert"] {background: #22304F;}
 .eyebrow {font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #C4541F;
           margin-bottom: -0.6rem;}
-.sub {color: #4A5568; font-size: 1rem; margin-top: -0.4rem; margin-bottom: 1.2rem;}
-.footnote {color: #6B7585; font-size: .8rem; border-top: 1px solid #E1E5EB; padding-top: .6rem; margin-top: 2rem;}
+.sub {opacity: .75; font-size: 1rem; margin-top: -0.4rem; margin-bottom: 1.2rem;}
+.footnote {opacity: .65; font-size: .8rem; border-top: 1px solid rgba(120, 135, 160, 0.3); padding-top: .6rem; margin-top: 2rem;}
 </style>""", unsafe_allow_html=True)
 
 
