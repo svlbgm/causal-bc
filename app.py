@@ -23,7 +23,39 @@ for module in (data, predict, causal):
     importlib.reload(module)
 
 warnings.filterwarnings("ignore")
-st.set_page_config(page_title="Prediction vs causation", layout="wide")
+st.set_page_config(page_title="Prediction vs causation", page_icon="🧬", layout="wide")
+
+# ---------------------------------------------------------------- look (colours shared with the report and slides)
+NAVY, CHEMO, NOCHEMO, GREY = "#1F4E79", "#C4541F", "#1F6FB2", "#B8BEC8"
+plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes.grid": True,
+                     "grid.color": "#E6E9EE", "grid.linewidth": 0.8, "axes.edgecolor": "#8A93A3",
+                     "axes.labelcolor": "#1B2433", "xtick.color": "#4A5568", "ytick.color": "#4A5568",
+                     "font.size": 10, "legend.frameon": False, "figure.dpi": 110})
+st.markdown("""
+<style>
+#MainMenu, footer {visibility: hidden;}
+.block-container {padding-top: 2rem; max-width: 1250px;}
+h1 {font-size: 1.9rem !important; font-weight: 650 !important; color: #16213A;}
+h3 {font-size: 1.1rem !important; font-weight: 600 !important; color: #16213A; letter-spacing: .01em;}
+[data-testid="stMetric"] {background: #F3F5F8; border: 1px solid #E1E5EB; border-left: 4px solid #1F4E79;
+                          border-radius: 6px; padding: 12px 16px;}
+[data-testid="stMetricLabel"] p {font-size: .82rem; color: #4A5568; text-transform: uppercase; letter-spacing: .04em;}
+[data-testid="stMetricValue"] {font-size: 1.7rem; color: #16213A; font-variant-numeric: tabular-nums;}
+[data-testid="stSidebar"] {background: #16213A;}
+[data-testid="stSidebar"] * {color: #DCE3EE !important;}
+[data-testid="stSidebar"] [data-testid="stAlert"] {background: #22304F;}
+.eyebrow {font-size: .78rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #C4541F;
+          margin-bottom: -0.6rem;}
+.sub {color: #4A5568; font-size: 1rem; margin-top: -0.4rem; margin-bottom: 1.2rem;}
+.footnote {color: #6B7585; font-size: .8rem; border-top: 1px solid #E1E5EB; padding-top: .6rem; margin-top: 2rem;}
+</style>""", unsafe_allow_html=True)
+
+
+def header(eyebrow, title, sub=""):
+    st.markdown(f'<p class="eyebrow">{eyebrow}</p>', unsafe_allow_html=True)
+    st.title(title)
+    if sub:
+        st.markdown(f'<p class="sub">{sub}</p>', unsafe_allow_html=True)
 
 # XGBoost settings chosen by cross-validation in run.py (tuning takes too long for an app)
 PARAMS = {"objective": "survival:cox", "eta": 0.05, "max_depth": 2, "subsample": 0.8,
@@ -66,14 +98,21 @@ def saved_cis():
 
 
 # ---------------------------------------------------------------- layout
-st.sidebar.title("Chemotherapy in breast cancer")
+st.sidebar.markdown("### Prediction vs. causation")
+st.sidebar.caption("Chemotherapy and 5-year survival in breast cancer · METABRIC")
 page = st.sidebar.radio("Page", ["1 · The trap", "2 · Prediction", "3 · Causal effect"])
-st.sidebar.info("For education only. Not medical advice.")
+st.sidebar.markdown("---")
+st.sidebar.caption("Data: METABRIC via cBioPortal  \nModels: XGBoost-Cox, SHAP  \n"
+                   "Causal: propensity score, overlap weights, weighted Kaplan–Meier")
+st.sidebar.markdown('<p style="border:1px solid #3A4A6B; border-radius:6px; padding:8px 12px; font-size:.85rem">'
+                    'For education only. Not medical advice.</p>', unsafe_allow_html=True)
+st.sidebar.caption("AIN4311 · Bahçeşehir University")
 
 # ================================================================ page 1
 if page == "1 · The trap":
     d = patients()
-    st.title("The trap: treated patients die more often")
+    header("Step 1 · Naive comparison", "The trap: treated patients die more often",
+           "Crude five-year death rates in all eligible METABRIC patients, before any adjustment.")
     known = d[(d.time >= 60) | (d.event == 1)]
     died = 100 * ((known.event == 1) & (known.time <= 60)).groupby(known.chemo).mean()
     c1, c2 = st.columns(2)
@@ -89,16 +128,18 @@ if page == "1 · The trap":
     st.table(table.map(lambda v: f"{v:.1f}"))
     st.warning("Chemotherapy was given to patients with a worse prognosis. They would have died more often "
                "even without chemo. This is **confounding by indication**: the raw comparison is not a fair test.")
-    st.write(f"Data: METABRIC (cBioPortal), {len(d):,} patients with treatment and survival data.")
+    st.markdown(f'<p class="footnote">Data: METABRIC (cBioPortal), {len(d):,} patients with treatment and survival data. '
+                'Death percentages use patients whose five-year status is known.</p>', unsafe_allow_html=True)
 
 # ================================================================ page 2
 elif page == "2 · Prediction":
     m, H0, explainer, cols = model()
-    st.title("Sub-system 1: what does the prediction model say?")
-    st.write("Choose a patient. The XGBoost survival model predicts her five-year survival, "
-             "and SHAP shows which inputs pushed the prediction up or down.")
+    header("Sub-system 1 · Prediction", "What does the prediction model say?",
+           "Choose a patient. The XGBoost survival model predicts her five-year survival, "
+           "and SHAP shows which inputs pushed the prediction up or down.")
     left, right = st.columns([1, 2])
     with left:
+        st.subheader("Patient profile")
         age = st.slider("Age at diagnosis", 25, 90, 55)
         size = st.slider("Tumour size (mm)", 5, 100, 25)
         nodes = st.slider("Positive lymph nodes", 0, 20, 2)
@@ -125,23 +166,23 @@ elif page == "2 · Prediction":
     _, s60 = predict.xgb_predict(m, H0, X)
     _, s60_other = predict.xgb_predict(m, H0, row(not chemo))
     with right:
-        st.metric("Predicted five-year survival", f"{s60[0]:.1%}")
+        k1, k2 = st.columns(2)
+        k1.metric("Predicted five-year survival", f"{s60[0]:.1%}")
+        k2.metric(f"Same patient, chemo {'off' if chemo else 'on'}", f"{s60_other[0]:.1%}")
+        st.subheader("SHAP explanation")
         shap.plots.waterfall(explainer(X)[0], max_display=8, show=False)
         st.pyplot(plt.gcf(), clear_figure=True)
         st.caption("How to read the plot: values are on the log-hazard scale. E[f(X)] is the average patient, f(x) is this "
                    "patient. Red bars push the predicted risk up, blue bars push it down; +0.69 would mean twice the hazard.")
-        st.write(f"If the **chemotherapy** box is switched {'off' if chemo else 'on'}, the prediction becomes "
-                 f"**{s60_other[0]:.1%}**.")
         st.warning("The model gives *lower* predicted survival with chemotherapy. This is **not** the effect of "
                    "chemo: the model learned that treated patients were sicker. To ask what chemo *does*, see page 3.")
 
 # ================================================================ page 3
 else:
     df = er_negative()
-    st.title("Sub-system 2: a fair comparison in ER-negative patients")
-    st.write(f"{len(df)} ER-negative patients with complete data ({int(df.chemo.sum())} received chemotherapy). "
-             "To compare fairly, the two groups must look alike. Weighting tries to achieve that. "
-             "Pick a method and check whether the groups become balanced.")
+    header("Sub-system 2 · Causal effect", "A fair comparison in ER-negative patients",
+           f"{len(df)} ER-negative patients with complete data ({int(df.chemo.sum())} received chemotherapy). "
+           "Weighting tries to make the two groups look alike. Pick a method and check whether they become balanced.")
     choice = st.radio("Weighting method", list(SCHEMES), horizontal=True)
     scheme = SCHEMES[choice]
 
@@ -166,10 +207,11 @@ else:
         names = list(before)
         fig, ax = plt.subplots(figsize=(6, 5))
         y = np.arange(len(names))
-        ax.barh(y - 0.2, [abs(before[n]) for n in names], 0.4, label="before weighting", color="#bbbbbb")
-        ax.barh(y + 0.2, [abs(after.get(n, 0)) for n in names], 0.4, label="after", color="#1f77b4")
-        ax.axvline(0.1, ls="--", c="red"); ax.set_yticks(y); ax.set_yticklabels(names)
-        ax.set_xlabel("|SMD|"); ax.legend(); fig.tight_layout()
+        ax.barh(y - 0.2, [abs(before[n]) for n in names], 0.4, label="before weighting", color=GREY)
+        ax.barh(y + 0.2, [abs(after.get(n, 0)) for n in names], 0.4, label="after weighting", color=NAVY)
+        ax.axvline(0.1, ls="--", c=CHEMO, lw=1.2, label="threshold 0.1")
+        ax.set_yticks(y); ax.set_yticklabels(names); ax.grid(axis="y", visible=False)
+        ax.set_xlabel("|standardised mean difference|"); ax.legend(loc="lower right"); fig.tight_layout()
         st.pyplot(fig, clear_figure=True)
 
     with right:
@@ -181,10 +223,12 @@ else:
         else:
             w, keep = causal.weights(a, ps, scheme)
         fig, ax = plt.subplots(figsize=(6, 5))
-        for g, label in [(1, "chemotherapy"), (0, "no chemotherapy")]:
+        for g, label, col in [(1, "chemotherapy", CHEMO), (0, "no chemotherapy", NOCHEMO)]:
             m = keep & (a == g)
-            KaplanMeierFitter().fit(df.time[m], df.event[m], weights=w[m], label=label).plot_survival_function(ax=ax, ci_show=False)
-        ax.axvline(60, ls="--", c="grey"); ax.set_xlabel("Months since diagnosis"); ax.set_ylabel("Survival")
+            KaplanMeierFitter().fit(df.time[m], df.event[m], weights=w[m], label=label).plot_survival_function(
+                ax=ax, ci_show=False, color=col, lw=2)
+        ax.axvline(60, ls="--", c="#8A93A3", lw=1); ax.text(61, 0.02, "60 months", color="#6B7585", fontsize=9)
+        ax.set_ylim(0, 1.02); ax.set_xlabel("Months since diagnosis"); ax.set_ylabel("Survival probability")
         fig.tight_layout()
         st.pyplot(fig, clear_figure=True)
 
@@ -195,8 +239,13 @@ else:
         r = cis.loc[CI_NAMES[scheme]]
         ci = f" (95% CI {r.ci_low:+.3f} to {r.ci_high:+.3f})"
     st.subheader("Five-year survival: chemo − no chemo")
-    st.metric("Difference", f"{diff:+.3f}", help="Survival at 60 months with chemo minus without chemo")
-    st.write(f"With chemo {s1:.3f}, without {s0:.3f}{ci}.")
+    r1, r2, r3 = st.columns(3)
+    r1.metric("With chemotherapy", f"{s1:.3f}")
+    r2.metric("Without chemotherapy", f"{s0:.3f}")
+    r3.metric("Difference", f"{diff:+.3f}", help="Survival at 60 months with chemo minus without chemo")
+    if ci:
+        st.caption(f"95% bootstrap confidence interval of the difference{ci.replace(' (95% CI', ':').rstrip(')')} "
+                   "(1,000 resamples, from the saved results).")
     if scheme == "overlap":
         st.info("After a fair comparison the apparent harm disappears. The difference is close to zero and the "
                 "confidence interval is wide, so the data cannot show whether chemotherapy helps. "
