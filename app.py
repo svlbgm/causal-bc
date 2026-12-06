@@ -144,7 +144,9 @@ elif page == "2 · Prediction":
         size = st.slider("Tumour size (mm)", 5, 100, 25)
         nodes = st.slider("Positive lymph nodes", 0, 20, 2)
         grade = st.selectbox("Grade", [1, 2, 3], index=2)
-        er_neg = st.radio("ER status", ["Positive", "Negative"], horizontal=True) == "Negative"
+        er_neg = st.radio("ER status", ["Negative", "Positive"], horizontal=True,
+                          help="The prediction model is trained on all 1,979 patients (ER+ and ER−), so ER status is an input. "
+                               "The causal analysis on page 3 uses ER-negative patients only.") == "Negative"
         pr_pos = st.radio("PR status", ["Positive", "Negative"], horizontal=True) == "Positive"
         her2 = st.radio("HER2 status", ["Negative", "Positive"], horizontal=True) == "Positive"
         hist = st.selectbox("Histology", ["ductal", "lobular", "mixed", "other"])
