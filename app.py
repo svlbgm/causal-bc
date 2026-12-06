@@ -33,7 +33,7 @@ plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes
                      "font.size": 10, "legend.frameon": False, "figure.dpi": 110})
 st.markdown("""
 <style>
-#MainMenu, footer {visibility: hidden;}
+footer {visibility: hidden;}
 .block-container {padding-top: 4rem; max-width: 1250px;}
 h1 {font-size: 1.9rem !important; font-weight: 650 !important;}
 h3 {font-size: 1.1rem !important; font-weight: 600 !important; letter-spacing: .01em;}
@@ -53,7 +53,7 @@ h3 {font-size: 1.1rem !important; font-weight: 600 !important; letter-spacing: .
 
 def header(eyebrow, title, sub=""):
     st.markdown(f'<p class="eyebrow">{eyebrow}</p>', unsafe_allow_html=True)
-    st.title(title)
+    st.title(title, anchor=False)
     if sub:
         st.markdown(f'<p class="sub">{sub}</p>', unsafe_allow_html=True)
 
@@ -139,7 +139,7 @@ elif page == "2 · Prediction":
            "and SHAP shows which inputs pushed the prediction up or down.")
     left, right = st.columns([1, 2])
     with left:
-        st.subheader("Patient profile")
+        st.subheader("Patient profile", anchor=False)
         age = st.slider("Age at diagnosis", 25, 90, 55)
         size = st.slider("Tumour size (mm)", 5, 100, 25)
         nodes = st.slider("Positive lymph nodes", 0, 20, 2)
@@ -169,7 +169,7 @@ elif page == "2 · Prediction":
         k1, k2 = st.columns(2)
         k1.metric("Predicted five-year survival", f"{s60[0]:.1%}")
         k2.metric(f"Same patient, chemo {'off' if chemo else 'on'}", f"{s60_other[0]:.1%}")
-        st.subheader("SHAP explanation")
+        st.subheader("SHAP explanation", anchor=False)
         shap.plots.waterfall(explainer(X)[0], max_display=8, show=False)
         st.pyplot(plt.gcf(), clear_figure=True)
         st.caption("How to read the plot: values are on the log-hazard scale. E[f(X)] is the average patient, f(x) is this "
@@ -203,7 +203,7 @@ else:
 
     left, right = st.columns(2)
     with left:
-        st.subheader("Balance of each confounder")
+        st.subheader("Balance of each confounder", anchor=False)
         names = list(before)
         fig, ax = plt.subplots(figsize=(6, 5))
         y = np.arange(len(names))
@@ -215,7 +215,7 @@ else:
         st.pyplot(fig, clear_figure=True)
 
     with right:
-        st.subheader("Survival curves")
+        st.subheader("Survival curves", anchor=False)
         ps = causal.propensity(df)
         a = df.chemo.values
         if scheme == "none":
@@ -238,7 +238,7 @@ else:
     if cis is not None and CI_NAMES[scheme] in cis.index:
         r = cis.loc[CI_NAMES[scheme]]
         ci = f" (95% CI {r.ci_low:+.3f} to {r.ci_high:+.3f})"
-    st.subheader("Five-year survival: chemo − no chemo")
+    st.subheader("Five-year survival: chemo − no chemo", anchor=False)
     r1, r2, r3 = st.columns(3)
     r1.metric("With chemotherapy", f"{s1:.3f}")
     r2.metric("Without chemotherapy", f"{s0:.3f}")
