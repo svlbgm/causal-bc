@@ -16,7 +16,7 @@ AIN4311 project. Two questions on the METABRIC data (cBioPortal):
 | `causal.py` | Sub-system 2: propensity score, weights, balance, effect estimates, checks |
 | `run.py` | runs everything and writes `results/` |
 | `walk.ipynb` | step-by-step walkthrough with explanations |
-| `app.py` | demo app (3 pages: the trap, prediction, causal effect) |
+| `app.py` | demo app (4 pages: the question, prediction, fair comparison, three answers) |
 
 ## Run
 ```

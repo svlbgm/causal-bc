@@ -155,7 +155,8 @@ rows = []
 for name, fn, table, kw in analyses:
     s1, s0, diff = fn(table, **kw)
     low, high = causal.bootstrap(table, fn, **kw)
-    rows.append({"analysis": name, "n": len(table), "S1_60": s1, "S0_60": s0, "difference": diff,
+    n = causal.balance(table, "trim")[0]["patients"] if kw.get("scheme") == "trim" else len(table)
+    rows.append({"analysis": name, "n": n, "S1_60": s1, "S0_60": s0, "difference": diff,
                  "ci_low": low, "ci_high": high, "e_value": causal.e_value(s1, s0)})
     say(f"{name}: {s1:.3f} vs {s0:.3f}, difference {diff:+.3f} (95% CI {low:+.3f} to {high:+.3f})")
 res = pd.DataFrame(rows)
